@@ -47,7 +47,8 @@ public class RollerSubsystem extends SubsystemBase {
     TalonFXConfiguration leadConfig = new TalonFXConfiguration();
     leadConfig.MotorOutput.NeutralMode = NeutralModeValue.Coast;
     leadConfig.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
-    leadConfig.CurrentLimits
+    leadConfig
+        .CurrentLimits
         .withStatorCurrentLimit(statorLimit)
         .withStatorCurrentLimitEnable(true)
         .withSupplyCurrentLimit(supplyLimit)
@@ -57,7 +58,8 @@ public class RollerSubsystem extends SubsystemBase {
     TalonFXConfiguration followerConfig = new TalonFXConfiguration();
     followerConfig.MotorOutput.NeutralMode = NeutralModeValue.Coast;
     followerConfig.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
-    followerConfig.CurrentLimits
+    followerConfig
+        .CurrentLimits
         .withStatorCurrentLimit(statorLimit)
         .withStatorCurrentLimitEnable(true)
         .withSupplyCurrentLimit(supplyLimit)
