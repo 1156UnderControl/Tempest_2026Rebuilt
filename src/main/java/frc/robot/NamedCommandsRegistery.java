@@ -17,33 +17,17 @@ import frc.robot.subsystems.swerve.SwerveSubsystem;
 
 public class NamedCommandsRegistery {
   SwerveSubsystem drive;
-  RollerSubsystem roller;
-  ExtensorSubsystem extensor;
-  KickerSubsystem kicker;
-  SpindexerSubsystem spindexer;
-  ClimberSubsystem climber;
-
+  
   public NamedCommandsRegistery(
-      SwerveSubsystem drive,
-      RollerSubsystem roller,
-      ExtensorSubsystem extensor,
-      KickerSubsystem kicker,
-      SpindexerSubsystem spindexer,
-      ClimberSubsystem climber) {
+      SwerveSubsystem drive) {
     this.drive = drive;
-    this.roller = roller;
-    this.extensor = extensor;
-    this.kicker = kicker;
-    this.spindexer = spindexer;
-    this.climber = climber;
+  
   }
 
   public void registerAllAutoCommands() {
     this.registerGoToPoseCommands();
     this.registerResetOdometryCommands();
-    this.registerIntakeCommands();
-    this.registerShooterCommands();
-    this.registerClimberCommands();
+ 
   }
 
   private void registerGoToPoseCommands() {
@@ -73,27 +57,6 @@ public class NamedCommandsRegistery {
             : new ResetOdometryRed(drive));
   }
 
-  private void registerIntakeCommands() {
-    NamedCommands.registerCommand(
-        "Extend Intake", this.extensor.extend().andThen(this.roller.runRoller()));
-    NamedCommands.registerCommand(
-        "Retract Intake", this.extensor.retractAuto().alongWith(roller.stopRoller()));
-
-    NamedCommands.registerCommand(
-        "Home Intake", this.extensor.home().withTimeout(2.0).alongWith(this.roller.runRoller()));
-  }
-
-  private void registerShooterCommands() {
-    NamedCommands.registerCommand(
-        "Shoot Fuels",
-        Commands.runOnce(() -> RobotStates.getInstance().setShouldShootAutonomous(true)));
-    NamedCommands.registerCommand(
-        "Stop Shooting Fuels",
-        Commands.runOnce(() -> RobotStates.getInstance().setShouldShootAutonomous(false)));
-  }
-
-  private void registerClimberCommands() {
-    NamedCommands.registerCommand("Raise Climber", this.climber.climb());
-    NamedCommands.registerCommand("Default Climber", this.climber.defaultPosition());
-  }
+ 
+  
 }
