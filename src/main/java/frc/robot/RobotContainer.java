@@ -41,17 +41,10 @@ import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
  */
 public class RobotContainer {
 
-  private final States states;
+
 
   private final SwerveSubsystem drive;
-  private final ClimberSubsystem climber;
-  private final TurretSubsystem turret;
-  private final HoodSubsystem hood;
-  private final FlyWheelSubsystem flyWheel;
-  private final SpindexerSubsystem spindexer;
-  private final KickerSubsystem kicker;
-  private final RollerSubsystem roller;
-  private final ExtensorSubsystem extensor;
+
   private final IDriverController driverController;
   private final IOperatorController operatorController;
 
@@ -101,30 +94,12 @@ public class RobotContainer {
         break;
     }
 
-    this.climber = ClimberSubsystem.getInstance();
-    this.kicker = KickerSubsystem.getInstance();
-    this.turret = TurretSubsystem.getInstance(this.climber.getAbsoluteEncoder());
-    this.hood = HoodSubsystem.getInstance();
-    this.flyWheel = FlyWheelSubsystem.getInstance();
-    this.spindexer = SpindexerSubsystem.getInstance();
-    this.roller = RollerSubsystem.getInstance();
-    this.extensor = ExtensorSubsystem.getInstance();
+   
 
     this.namedCommandsRegistry =
-        new NamedCommandsRegistery(drive, roller, extensor, kicker, spindexer, climber);
+        new NamedCommandsRegistery(drive);
     this.namedCommandsRegistry.registerAllAutoCommands();
 
-    this.states =
-        new States(
-            this.drive,
-            this.turret,
-            this.hood,
-            this.flyWheel,
-            this.spindexer,
-            this.kicker,
-            this.roller,
-            this.extensor,
-            this.climber);
 
     configureButtonBindings();
     configAutoTriggers();
@@ -132,91 +107,17 @@ public class RobotContainer {
   }
 
   private void configureButtonBindings() {
-    this.states.setDefaultStates();
+   
     this.driverController
         .turboActivate()
         .onTrue(this.drive.boostRobotJoystickControlVelocity().ignoringDisable(true))
         .onFalse(this.drive.limitRobotJoystickControlVelocity().ignoringDisable(true));
 
-    this.operatorController
-        .r2()
-        .and(
-            () ->
-                !RobotStates.getInstance().isOnNonOdometryMode()
-                    // && !RobotStates.getInstance().isOnNotShootZone()
-                    && this.hood.isAtTargetAngle()
-                    && this.turret.isAtTargetAngle()
-                    && this.flyWheel.isAtTargetVelocity())
-        .whileTrue(
-            Commands.parallel(
-                this.states.shootState(),
-                Commands.runOnce(() -> RobotStates.getInstance().setShootingMode(true))))
-        .onFalse(Commands.runOnce(() -> RobotStates.getInstance().setShootingMode(false)));
+  
+       
 
-    this.operatorController
-        .r2()
-        .and(() -> RobotStates.getInstance().isOnNonOdometryMode())
-        .whileTrue(
-            Commands.parallel(
-                this.flyWheel.shootNonOdometry(),
-                this.states.shootState(),
-                Commands.runOnce(() -> RobotStates.getInstance().setShootingMode(true))))
-        .onFalse(Commands.runOnce(() -> RobotStates.getInstance().setShootingMode(false)));
-
-    this.operatorController
-        .r2()
-        .and(
-            () ->
-                RobotStates.getInstance().isOnAllianceZone()
-                    && !RobotStates.getInstance().isOnNonOdometryMode())
-        .whileTrue(this.flyWheel.shootHub());
-
-    this.operatorController
-        .r2()
-        .and(
-            () ->
-                !RobotStates.getInstance().isOnAllianceZone()
-                    && !RobotStates.getInstance().isOnNonOdometryMode())
-        .whileTrue(this.flyWheel.shootPass());
-
-    this.operatorController
-        .cross()
-        .onTrue(
-            Commands.parallel(
-                this.states.collectState(),
-                Commands.runOnce(() -> RobotStates.getInstance().setExtendedMode(true))));
-
-    this.operatorController.square().whileTrue(this.states.shakeState());
-
-    this.operatorController
-        .triangle()
-        .onTrue(
-            Commands.parallel(
-                this.states.retractState(),
-                Commands.runOnce(() -> RobotStates.getInstance().setExtendedMode(false))));
-
-    new Trigger(() -> RobotStates.getInstance().isExtendedMode())
-        .and(this.operatorController.square().negate())
-        .whileTrue(this.states.collectState());
-
-    this.operatorController.r1().whileTrue(this.spindexer.expell().alongWith(this.kicker.expell()));
-    this.operatorController.l1().whileTrue(this.roller.expellRoller());
-
-    this.operatorController
-        .l3()
-        .whileTrue(Commands.runOnce(() -> this.states.enableNoNOdometryShootState()))
-        .whileFalse(Commands.runOnce(() -> this.states.disableNoNOdometryShootState()));
-
-    this.operatorController.upArrow().onTrue(this.states.climbState());
-    this.operatorController.downArrow().onTrue(this.states.defaultClimberState());
-
-    this.operatorController
-        .leftArrow()
-        .or(this.driverController.leftStick())
-        .whileTrue(this.extensor.home())
-        .onTrue(this.roller.runRoller());
-
-    this.driverController.y().onTrue(this.states.climbState());
+  
+   
 
     this.driverController.leftTrigger().whileTrue(new PassThroughTrenchLeftAlliance(drive));
 
@@ -234,31 +135,6 @@ public class RobotContainer {
     //     .onTrue(
     //         Commands.runOnce(() -> SwerveSubsystem.stopVisionHdrBright()).ignoringDisable(true));
 
-    this.operatorController
-        .l2()
-        .and(this.extensor.isAtTargetHeightClosed().negate())
-        .whileTrue(this.roller.stopRoller())
-        .whileFalse(this.roller.runRoller());
-
-    new Trigger(
-            () ->
-                RobotStates.getInstance().getShouldConfigRollerAuto()
-                    && !RobotStates.getInstance().getShouldConfigRollerTeleop())
-        .onTrue(Commands.runOnce(() -> this.roller.configureAuto()))
-        .onFalse(Commands.runOnce(() -> this.roller.configureTeleop()));
-
-    new Trigger(() -> RobotStates.getInstance().isShootingMode() && !DriverStation.isAutonomous())
-        .onTrue(Commands.runOnce(() -> this.roller.configureShooting()))
-        .onFalse(
-            Commands.runOnce(
-                () -> {
-                  if (RobotStates.getInstance().getShouldConfigRollerAuto()
-                      && !RobotStates.getInstance().getShouldConfigRollerTeleop()) {
-                    this.roller.configureAuto();
-                  } else {
-                    this.roller.configureTeleop();
-                  }
-                }));
   }
 
   public Command getAutonomousCommand() {
@@ -266,34 +142,7 @@ public class RobotContainer {
   }
 
   private void configAutoTriggers() {
-    new Trigger(
-            () ->
-                !RobotStates.getInstance().isOnNonOdometryMode()
-                    // && !RobotStates.getInstance().isOnNotShootZone()
-                    && this.hood.isAtTargetAngle()
-                    && this.turret.isAtTargetAngle()
-                    && this.flyWheel.isAtTargetVelocity()
-                    && DriverStation.isAutonomousEnabled()
-                    && RobotStates.getInstance().getShouldShootMode())
-        .whileTrue(
-            Commands.parallel(
-                this.states.shootState(),
-                Commands.runOnce(() -> RobotStates.getInstance().setShootingMode(true))))
-        .onFalse(Commands.runOnce(() -> RobotStates.getInstance().setShootingMode(false)));
-
-    new Trigger(
-            () ->
-                DriverStation.isAutonomousEnabled()
-                    && RobotStates.getInstance().isOnAllianceZone()
-                    && !RobotStates.getInstance().isOnNotShootZone())
-        .whileTrue(this.flyWheel.shootHub());
-    new Trigger(
-            () ->
-                DriverStation.isAutonomousEnabled()
-                    && !RobotStates.getInstance().isOnAllianceZone()
-                    && !RobotStates.getInstance().isOnNotShootZone())
-        .whileTrue(this.flyWheel.shootPass());
-
+   
     new Trigger(() -> DriverStation.isTeleopEnabled())
         .onTrue(Commands.runOnce(() -> this.drive.configureDriveMode(true)));
   }
